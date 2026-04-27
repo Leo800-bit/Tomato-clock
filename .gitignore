@@ -1,0 +1,10 @@
+node_modules/
+.gradle/
+build/
+*.log
+.DS_Store
+Thumbs.db
+pomodoro-app/android/app/build/
+pomodoro-app/android/.gradle/
+pomodoro-app/android/local.properties
+.idea/

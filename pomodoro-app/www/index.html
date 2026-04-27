@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="theme-dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>番茄钟 - Pomodoro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+  <style>
+    /* ===== Theme Variables ===== */
+    :root {
+      --transition-theme: 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Night (Dark) Theme */
+    .theme-dark {
+      --bg-gradient: linear-gradient(135deg, #0f0c29 0%, #1a1a3e 30%, #24243e 60%, #0f0c29 100%);
+      --orb1-color: rgba(139, 92, 246, 0.15);
+      --orb2-color: rgba(59, 130, 246, 0.12);
+      --orb3-color: rgba(236, 72, 153, 0.08);
+      --card-bg: rgba(255, 255, 255, 0.04);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-primary: rgba(255, 255, 255, 0.92);
+      --text-secondary: rgba(255, 255, 255, 0.55);
+      --text-tertiary: rgba(255, 255, 255, 0.35);
+      --ring-track: rgba(255, 255, 255, 0.08);
+      --btn-ghost-bg: rgba(255, 255, 255, 0.06);
+      --btn-ghost-hover: rgba(255, 255, 255, 0.14);
+      --btn-ghost-border: rgba(255, 255, 255, 0.08);
+      --modal-bg: rgba(20, 20, 40, 0.85);
+      --modal-overlay: rgba(0, 0, 0, 0.65);
+      --settings-bg: rgba(255, 255, 255, 0.04);
+      --settings-border: rgba(255, 255, 255, 0.06);
+      --slider-track: rgba(255, 255, 255, 0.12);
+      --slider-fill: #818cf8;
+      --input-bg: rgba(255, 255, 255, 0.06);
+      --input-border: rgba(255, 255, 255, 0.1);
+      --input-focus-border: rgba(139, 92, 246, 0.5);
+      --shadow-card: 0 25px 60px rgba(0, 0, 0, 0.5);
+      --toggle-bg: rgba(255, 255, 255, 0.08);
+      --toggle-active: #fbbf24;
+      --sparkle-color: rgba(255, 255, 255, 0.4);
+    }
+
+    /* Day (Light) Theme */
+    .theme-light {
+      --bg-gradient: linear-gradient(135deg, #fdf2e9 0%, #fef9f3 25%, #fff5ec 50%, #fef0e0 75%, #fdf2e9 100%);
+      --orb1-color: rgba(251, 191, 36, 0.2);
+      --orb2-color: rgba(249, 115, 22, 0.12);
+      --orb3-color: rgba(244, 114, 114, 0.1);
+      --card-bg: rgba(255, 255, 255, 0.45);
+      --card-border: rgba(180, 140, 100, 0.25);
+      --text-primary: rgba(60, 40, 30, 0.9);
+      --text-secondary: rgba(100, 70, 50, 0.6);
+      --text-tertiary: rgba(140, 110, 80, 0.4);
+      --ring-track: rgba(180, 160, 140, 0.25);
+      --btn-ghost-bg: rgba(180, 150, 120, 0.12);
+      --btn-ghost-hover: rgba(180, 150, 120, 0.22);
+      --btn-ghost-border: rgba(180, 150, 120, 0.2);
+      --modal-bg: rgba(255, 250, 245, 0.9);
+      --modal-overlay: rgba(40, 30, 20, 0.4);
+      --settings-bg: rgba(200, 170, 140, 0.08);
+      --settings-border: rgba(180, 150, 120, 0.15);
+      --slider-track: rgba(180, 150, 120, 0.2);
+      --slider-fill: #f59e0b;
+      --input-bg: rgba(200, 170, 140, 0.08);
+      --input-border: rgba(180, 150, 120, 0.2);
+      --input-focus-border: rgba(245, 158, 11, 0.5);
+      --shadow-card: 0 25px 60px rgba(120, 80, 40, 0.15);
+      --toggle-bg: rgba(180, 140, 100, 0.2);
+      --toggle-active: #6366f1;
+      --sparkle-color: rgba(180, 120, 60, 0.3);
+    }
+
+    /* ===== Smooth Theme Transitions ===== */
+    body {
+      transition: background var(--transition-theme);
+    }
+    .theme-aware-bg {
+      transition: background var(--transition-theme), border-color var(--transition-theme), box-shadow var(--transition-theme);
+    }
+    .theme-aware-text {
+      transition: color var(--transition-theme);
+    }
+
+    /* ===== Custom Range Slider ===== */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--slider-track);
+      outline: none;
+      cursor: pointer;
+      transition: background var(--transition-theme);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--slider-fill);
+      cursor: pointer;
+      border: 3px solid rgba(255,255,255,0.6);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      transition: background var(--transition-theme), transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.05);
+    }
+
+    /* ===== Settings Panel Animation ===== */
+    .settings-panel {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, margin 0.4s ease;
+      opacity: 0;
+      margin-top: 0;
+    }
+    .settings-panel.open {
+      max-height: 180px;
+      opacity: 1;
+      margin-top: 1rem;
+    }
+
+    /* ===== Theme Toggle Celestial Pill ===== */
+    .theme-pill {
+      position: relative;
+      width: 56px;
+      height: 28px;
+      border-radius: 14px;
+      background: var(--toggle-bg);
+      cursor: pointer;
+      transition: background var(--transition-theme), box-shadow var(--transition-theme);
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .theme-pill .pill-knob {
+      position: absolute;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fbbf24;
+      transition: left var(--transition-theme), background var(--transition-theme);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .theme-dark .theme-pill .pill-knob {
+      left: 3px;
+      background: #c4b5fd;
+    }
+    .theme-light .theme-pill .pill-knob {
+      left: 31px;
+      background: #fbbf24;
+    }
+    .theme-pill .pill-icon-sun,
+    .theme-pill .pill-icon-moon {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      pointer-events: none;
+      transition: opacity var(--transition-theme);
+      line-height: 1;
+    }
+    .theme-pill .pill-icon-sun {
+      left: 7px;
+      opacity: 0.7;
+    }
+    .theme-pill .pill-icon-moon {
+      right: 7px;
+      opacity: 0.7;
+    }
+    .theme-dark .theme-pill .pill-icon-sun { opacity: 0.4; }
+    .theme-dark .theme-pill .pill-icon-moon { opacity: 0.9; }
+    .theme-light .theme-pill .pill-icon-sun { opacity: 0.9; }
+    .theme-light .theme-pill .pill-icon-moon { opacity: 0.4; }
+
+    /* ===== Decorative Orbs Transition ===== */
+    .decorative-orb {
+      transition: background var(--transition-theme);
+    }
+
+    /* ===== Star sparkles for night mode ===== */
+    .sparkle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: var(--sparkle-color);
+      pointer-events: none;
+      animation: twinkle 3s ease-in-out infinite;
+      transition: background var(--transition-theme);
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.8); }
+    }
+
+    /* ===== Timer Number Typography ===== */
+    .timer-number {
+      font-family: 'Fredoka One', 'Comic Sans MS', cursive, sans-serif;
+      font-size: 4rem;
+      line-height: 1;
+      text-shadow:
+        0 0 20px rgba(239, 68, 68, 0.3),
+        0 4px 8px rgba(0, 0, 0, 0.35),
+        0 2px 0 rgba(0, 0, 0, 0.15);
+      letter-spacing: 0.04em;
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+    .theme-light .timer-number {
+      text-shadow:
+        0 0 20px rgba(251, 146, 60, 0.3),
+        0 4px 8px rgba(0, 0, 0, 0.12),
+        0 2px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    /* ===== Progress Bar ===== */
+    .progress-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--ring-track);
+      overflow: hidden;
+      transition: background var(--transition-theme);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: #ef4444;
+      transition: width 0.5s ease, background var(--transition-theme);
+    }
+    .progress-bar-fill.break-mode {
+      background: #22c55e;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center font-sans select-none relative overflow-hidden" style="background: var(--bg-gradient);">
+
+  <!-- ===== Sparkle Container (Night only, JS-controlled) ===== -->
+  <div id="sparklesContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+  <!-- Decorative blurred orbs -->
+  <div class="decorative-orb absolute -top-24 -left-24 w-80 h-80 rounded-full blur-3xl" style="background: var(--orb1-color);"></div>
+  <div class="decorative-orb absolute -bottom-24 -right-24 w-80 h-80 rounded-full blur-3xl" style="background: var(--orb2-color);"></div>
+  <div class="decorative-orb absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-[30rem] rounded-full blur-3xl" style="background: var(--orb3-color);"></div>
+
+  <!-- ===== Main Card ===== -->
+  <div class="theme-aware-bg relative backdrop-blur-2xl rounded-3xl shadow-2xl p-10 w-[26rem] text-center border" style="background: var(--card-bg); border-color: var(--card-border); box-shadow: var(--shadow-card);">
+
+    <!-- Header Row: Theme Toggle + Title -->
+    <div class="flex items-center justify-between mb-2">
+      <!-- Theme Toggle Pill -->
+      <div id="themeToggle" class="theme-pill shrink-0" title="切换日间/夜间模式">
+        <span class="pill-icon-sun">☀️</span>
+        <span class="pill-icon-moon">🌙</span>
+        <span class="pill-knob"></span>
+      </div>
+
+      <h1 class="theme-aware-text text-3xl font-bold mb-0 drop-shadow-lg flex-1 text-center" style="color: var(--text-primary);">🍅 番茄钟</h1>
+
+      <!-- Spacer to balance the toggle -->
+      <div class="w-[56px] shrink-0"></div>
+    </div>
+
+    <p class="theme-aware-text text-sm mb-6" style="color: var(--text-secondary);">
+      <span id="subtitleWork">25</span> 分钟专注 · <span id="subtitleBreak">5</span> 分钟休息
+    </p>
+
+    <!-- Timer Display -->
+    <div class="relative mb-6 flex flex-col items-center">
+      <!-- Cartoon Tomato + Numbers -->
+      <div class="relative w-56 h-56 mx-auto">
+        <svg id="tomatoSvg" class="w-full h-full" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- Shadow under tomato -->
+          <ellipse cx="100" cy="185" rx="55" ry="10" fill="rgba(0,0,0,0.12)" />
+          <!-- Tomato body -->
+          <ellipse id="tomatoBody" cx="100" cy="100" rx="72" ry="68" fill="url(#tomatoGrad)" />
+          <!-- Top highlight -->
+          <ellipse cx="78" cy="72" rx="22" ry="14" fill="rgba(255,255,255,0.25)" transform="rotate(-15 78 72)" />
+          <!-- Small highlight -->
+          <ellipse cx="65" cy="90" rx="8" ry="5" fill="rgba(255,255,255,0.3)" transform="rotate(-20 65 90)" />
+          <!-- Blush left -->
+          <ellipse cx="60" cy="115" rx="12" ry="7" fill="rgba(255,100,100,0.4)" />
+          <!-- Blush right -->
+          <ellipse cx="140" cy="115" rx="12" ry="7" fill="rgba(255,100,100,0.4)" />
+          <!-- Eyes -->
+          <ellipse cx="75" cy="100" rx="7" ry="8" fill="white" />
+          <ellipse cx="125" cy="100" rx="7" ry="8" fill="white" />
+          <ellipse cx="77" cy="102" rx="4" ry="4.5" fill="#1a1a1a" />
+          <ellipse cx="127" cy="102" rx="4" ry="4.5" fill="#1a1a1a" />
+          <circle cx="79" cy="99" r="1.5" fill="white" />
+          <circle cx="129" cy="99" r="1.5" fill="white" />
+          <!-- Mouth (cute smile) -->
+          <path d="M88 120 Q100 132 112 120" stroke="#b91c1c" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <!-- Stem -->
+          <rect x="96" y="18" width="8" height="18" rx="4" fill="#4a7c2e" />
+          <!-- Leaf left -->
+          <path d="M100 24 Q82 10 68 16 Q72 22 96 30" fill="#5a9e3a" />
+          <!-- Leaf right -->
+          <path d="M100 26 Q118 12 132 18 Q128 24 104 32" fill="#5a9e3a" />
+          <!-- Gradient defs -->
+          <defs>
+            <radialGradient id="tomatoGrad" cx="40%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#ff6b6b" />
+              <stop offset="40%" stop-color="#ef4444" />
+              <stop offset="100%" stop-color="#dc2626" />
+            </radialGradient>
+          </defs>
+        </svg>
+        <!-- Timer Number Overlay -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span id="timerDisplay" class="timer-number" style="color: white; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">25:00</span>
+        </div>
+      </div>
+      <!-- Progress Bar -->
+      <div class="progress-bar-track mt-3 w-48">
+        <div id="progressBar" class="progress-bar-fill" style="width: 0%;"></div>
+      </div>
+      <!-- Session Label -->
+      <span id="sessionLabel" class="text-sm text-red-400 mt-2 font-medium">专注</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="flex items-center justify-center gap-4">
+      <button id="startPauseBtn"
+              class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-semibold py-3 px-10 rounded-full text-lg transition-all duration-200 shadow-lg shadow-red-500/30 focus:outline-none">
+        开始
+      </button>
+      <button id="resetBtn"
+              class="theme-aware-bg hover:opacity-80 backdrop-blur-md active:scale-95 font-semibold py-3 px-6 rounded-full text-lg transition-all duration-200 shadow-lg focus:outline-none border"
+              style="background: var(--btn-ghost-bg); border-color: var(--btn-ghost-border); color: var(--text-primary);">
+        ↺
+      </button>
+    </div>
+
+    <!-- Session Toggle -->
+    <div class="flex items-center justify-center gap-3 mt-5">
+      <button id="workBtn"
+              class="bg-red-500/80 backdrop-blur-md text-white text-xs font-bold py-1.5 px-4 rounded-full transition-colors duration-200 focus:outline-none shadow-md border border-red-400/20">
+        专注
+      </button>
+      <button id="breakBtn"
+              class="theme-aware-bg hover:opacity-80 backdrop-blur-md text-xs font-bold py-1.5 px-4 rounded-full transition-all duration-200 focus:outline-none border"
+              style="background: var(--btn-ghost-bg); border-color: var(--btn-ghost-border); color: var(--text-secondary);">
+        休息
+      </button>
+    </div>
+
+    <!-- Settings Toggle -->
+    <div class="mt-5">
+      <button id="settingsToggle"
+              class="theme-aware-text text-xs tracking-wider opacity-50 hover:opacity-100 transition-opacity duration-200 focus:outline-none"
+              style="color: var(--text-tertiary);">
+        ⚙ 自定义时间
+      </button>
+    </div>
+
+    <!-- Settings Panel (Collapsible) -->
+    <div id="settingsPanel" class="settings-panel theme-aware-bg rounded-2xl p-4 border" style="background: var(--settings-bg); border-color: var(--settings-border);">
+      <!-- Work Duration -->
+      <div class="mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="theme-aware-text text-xs font-medium" style="color: var(--text-secondary);">🍅 专注时长</span>
+          <span class="theme-aware-text text-sm font-bold tabular-nums" style="color: var(--text-primary);" id="workMinDisplay">25</span>
+          <span class="theme-aware-text text-xs" style="color: var(--text-tertiary);">分钟</span>
+        </div>
+        <input type="range" id="workMinSlider" min="1" max="60" value="25" step="1">
+      </div>
+      <!-- Break Duration -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="theme-aware-text text-xs font-medium" style="color: var(--text-secondary);">☕ 休息时长</span>
+          <span class="theme-aware-text text-sm font-bold tabular-nums" style="color: var(--text-primary);" id="breakMinDisplay">5</span>
+          <span class="theme-aware-text text-xs" style="color: var(--text-tertiary);">分钟</span>
+        </div>
+        <input type="range" id="breakMinSlider" min="1" max="30" value="5" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Alert Modal ===== -->
+  <div id="alertModal" class="fixed inset-0 z-50 flex items-center justify-center hidden" style="background: var(--modal-overlay); transition: background var(--transition-theme);">
+    <div class="theme-aware-bg backdrop-blur-2xl rounded-2xl p-8 text-center shadow-2xl border max-w-sm w-full mx-4 animate-bounce" style="background: var(--modal-bg); border-color: var(--card-border);">
+      <div class="text-5xl mb-4">🔔</div>
+      <h2 id="alertTitle" class="theme-aware-text text-2xl font-bold mb-2" style="color: var(--text-primary);">时间到！</h2>
+      <p id="alertMessage" class="theme-aware-text mb-6" style="color: var(--text-secondary);">专注时间结束，休息一下吧～</p>
+      <button id="dismissAlert"
+              class="bg-red-500/80 hover:bg-red-600/80 backdrop-blur-md text-white font-semibold py-2.5 px-8 rounded-full transition-colors duration-200 focus:outline-none shadow-lg shadow-red-500/20 border border-red-400/20">
+        知道了
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ===== Persistent State (localStorage) =====
+      const STORAGE_KEY = 'pomodoro_prefs';
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) { /* ignore */ }
+        return null;
+      }
+      function savePrefs(prefs) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+        } catch (e) { /* ignore */ }
+      }
+
+      const saved = loadPrefs();
+      let workMin = (saved && saved.workMin != null) ? saved.workMin : 25;
+      let breakMin = (saved && saved.breakMin != null) ? saved.breakMin : 5;
+      let isDarkMode = (saved && saved.isDarkMode != null) ? saved.isDarkMode : true;
+
+      // ===== Runtime State =====
+      let isWorkSession = true;
+      let timeLeft = workMin * 60;
+      let totalTime = workMin * 60;
+      let timerInterval = null;
+      let isRunning = false;
+
+      // ===== DOM =====
+      const htmlEl = document.documentElement;
+      const bodyEl = document.body;
+
+      const timerDisplay = document.getElementById('timerDisplay');
+      const sessionLabel = document.getElementById('sessionLabel');
+      const startPauseBtn = document.getElementById('startPauseBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const progressBar = document.getElementById('progressBar');
+      const workBtn = document.getElementById('workBtn');
+      const breakBtn = document.getElementById('breakBtn');
+
+      const alertModal = document.getElementById('alertModal');
+      const alertTitle = document.getElementById('alertTitle');
+      const alertMessage = document.getElementById('alertMessage');
+      const dismissAlert = document.getElementById('dismissAlert');
+
+      const themeToggle = document.getElementById('themeToggle');
+      const settingsToggle = document.getElementById('settingsToggle');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const workMinSlider = document.getElementById('workMinSlider');
+      const breakMinSlider = document.getElementById('breakMinSlider');
+      const workMinDisplay = document.getElementById('workMinDisplay');
+      const breakMinDisplay = document.getElementById('breakMinDisplay');
+      const subtitleWork = document.getElementById('subtitleWork');
+      const subtitleBreak = document.getElementById('subtitleBreak');
+      const sparklesContainer = document.getElementById('sparklesContainer');
+
+      // ===== Sparkle Generation (Night mode) =====
+      function generateSparkles() {
+        sparklesContainer.innerHTML = '';
+        if (!isDarkMode) return;
+        const count = 50;
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) {
+          const sparkle = document.createElement('div');
+          sparkle.className = 'sparkle';
+          sparkle.style.left = Math.random() * 100 + '%';
+          sparkle.style.top = Math.random() * 100 + '%';
+          sparkle.style.animationDelay = Math.random() * 4 + 's';
+          sparkle.style.animationDuration = (2 + Math.random() * 4) + 's';
+          sparkle.style.width = (1 + Math.random() * 2) + 'px';
+          sparkle.style.height = sparkle.style.width;
+          frag.appendChild(sparkle);
+        }
+        sparklesContainer.appendChild(frag);
+      }
+
+      // ===== Theme Application =====
+      function applyTheme() {
+        if (isDarkMode) {
+          htmlEl.classList.remove('theme-light');
+          htmlEl.classList.add('theme-dark');
+        } else {
+          htmlEl.classList.remove('theme-dark');
+          htmlEl.classList.add('theme-light');
+        }
+        generateSparkles();
+        persistPrefs();
+      }
+
+      function persistPrefs() {
+        savePrefs({ workMin, breakMin, isDarkMode });
+      }
+
+      // ===== Time Formatting =====
+      function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      // ===== Display Updates =====
+      function updateDisplay() {
+        timerDisplay.textContent = formatTime(timeLeft);
+        const fraction = (totalTime - timeLeft) / totalTime;
+        const pct = Math.min(100, Math.max(0, fraction * 100));
+        progressBar.style.width = pct + '%';
+      }
+
+      function updateSubtitle() {
+        subtitleWork.textContent = workMin;
+        subtitleBreak.textContent = breakMin;
+      }
+
+      function updateUIForSession() {
+        if (isWorkSession) {
+          totalTime = workMin * 60;
+          timeLeft = totalTime;
+          sessionLabel.textContent = '专注';
+          sessionLabel.className = 'text-sm text-red-400 mt-2 font-medium';
+          progressBar.classList.remove('break-mode');
+          progressBar.style.background = '#ef4444';
+          startPauseBtn.className = 'bg-red-500 hover:bg-red-600 active:scale-95 text-white font-semibold py-3 px-10 rounded-full text-lg transition-all duration-200 shadow-lg shadow-red-500/30 focus:outline-none';
+          workBtn.className = 'bg-red-500/80 backdrop-blur-md text-white text-xs font-bold py-1.5 px-4 rounded-full transition-colors duration-200 focus:outline-none shadow-md border border-red-400/20';
+          breakBtn.className = 'theme-aware-bg hover:opacity-80 backdrop-blur-md text-xs font-bold py-1.5 px-4 rounded-full transition-all duration-200 focus:outline-none border';
+          breakBtn.style.background = getComputedStyle(bodyEl).getPropertyValue('--btn-ghost-bg').trim();
+          breakBtn.style.borderColor = getComputedStyle(bodyEl).getPropertyValue('--btn-ghost-border').trim();
+          breakBtn.style.color = getComputedStyle(bodyEl).getPropertyValue('--text-secondary').trim();
+        } else {
+          totalTime = breakMin * 60;
+          timeLeft = totalTime;
+          sessionLabel.textContent = '休息';
+          sessionLabel.className = 'text-sm text-green-400 mt-2 font-medium';
+          progressBar.classList.add('break-mode');
+          progressBar.style.background = '#22c55e';
+          startPauseBtn.className = 'bg-green-500 hover:bg-green-600 active:scale-95 text-white font-semibold py-3 px-10 rounded-full text-lg transition-all duration-200 shadow-lg shadow-green-500/30 focus:outline-none';
+          workBtn.className = 'theme-aware-bg hover:opacity-80 backdrop-blur-md text-xs font-bold py-1.5 px-4 rounded-full transition-all duration-200 focus:outline-none border';
+          workBtn.style.background = getComputedStyle(bodyEl).getPropertyValue('--btn-ghost-bg').trim();
+          workBtn.style.borderColor = getComputedStyle(bodyEl).getPropertyValue('--btn-ghost-border').trim();
+          workBtn.style.color = getComputedStyle(bodyEl).getPropertyValue('--text-secondary').trim();
+          breakBtn.className = 'bg-green-500/80 backdrop-blur-md text-white text-xs font-bold py-1.5 px-4 rounded-full transition-colors duration-200 focus:outline-none shadow-md border border-green-400/20';
+        }
+        updateDisplay();
+      }
+
+      // ===== Timer Control =====
+      function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+        startPauseBtn.textContent = '开始';
+      }
+
+      function tick() {
+        if (timeLeft <= 0) {
+          stopTimer();
+          showAlert();
+          return;
+        }
+        timeLeft--;
+        updateDisplay();
+      }
+
+      function showAlert() {
+        if (isWorkSession) {
+          alertTitle.textContent = '🍅 专注结束！';
+          alertMessage.textContent = workMin + ' 分钟专注时间已到，休息 ' + breakMin + ' 分钟吧～';
+        } else {
+          alertTitle.textContent = '☕ 休息结束！';
+          alertMessage.textContent = '休息时间结束，准备开始新的番茄钟！';
+        }
+        alertModal.classList.remove('hidden');
+        playSound();
+      }
+
+      function playSound() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.value = 800;
+          osc.type = 'sine';
+          gain.gain.setValueAtTime(0.3, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.5);
+        } catch (e) { /* ignore */ }
+      }
+
+      function hideAlert() {
+        alertModal.classList.add('hidden');
+      }
+
+      // ===== Event Handlers =====
+      startPauseBtn.addEventListener('click', () => {
+        if (isRunning) {
+          stopTimer();
+        } else {
+          isRunning = true;
+          startPauseBtn.textContent = '暂停';
+          timerInterval = setInterval(tick, 1000);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        stopTimer();
+        timeLeft = totalTime;
+        updateDisplay();
+      });
+
+      workBtn.addEventListener('click', () => {
+        if (isWorkSession) return;
+        stopTimer();
+        isWorkSession = true;
+        updateUIForSession();
+      });
+
+      breakBtn.addEventListener('click', () => {
+        if (!isWorkSession) return;
+        stopTimer();
+        isWorkSession = false;
+        updateUIForSession();
+      });
+
+      dismissAlert.addEventListener('click', () => {
+        hideAlert();
+        isWorkSession = !isWorkSession;
+        updateUIForSession();
+      });
+
+      // Theme toggle
+      themeToggle.addEventListener('click', () => {
+        isDarkMode = !isDarkMode;
+        applyTheme();
+        // Refresh the dynamic styles on buttons since CSS variables changed
+        updateUIForSession();
+      });
+
+      // Settings toggle
+      settingsToggle.addEventListener('click', () => {
+        settingsPanel.classList.toggle('open');
+      });
+
+      // Settings sliders
+      workMinSlider.addEventListener('input', () => {
+        workMin = parseInt(workMinSlider.value, 10);
+        workMinDisplay.textContent = workMin;
+        subtitleWork.textContent = workMin;
+        if (isWorkSession) {
+          totalTime = workMin * 60;
+        }
+        persistPrefs();
+      });
+
+      workMinSlider.addEventListener('change', () => {
+        // On release, reset timer to new value
+        if (isWorkSession) {
+          stopTimer();
+          totalTime = workMin * 60;
+          timeLeft = totalTime;
+          updateDisplay();
+        }
+      });
+
+      breakMinSlider.addEventListener('input', () => {
+        breakMin = parseInt(breakMinSlider.value, 10);
+        breakMinDisplay.textContent = breakMin;
+        subtitleBreak.textContent = breakMin;
+        if (!isWorkSession) {
+          totalTime = breakMin * 60;
+        }
+        persistPrefs();
+      });
+
+      breakMinSlider.addEventListener('change', () => {
+        if (!isWorkSession) {
+          stopTimer();
+          totalTime = breakMin * 60;
+          timeLeft = totalTime;
+          updateDisplay();
+        }
+      });
+
+      // ===== Init =====
+      // Apply saved settings to UI
+      workMinSlider.value = workMin;
+      breakMinSlider.value = breakMin;
+      workMinDisplay.textContent = workMin;
+      breakMinDisplay.textContent = breakMin;
+      updateSubtitle();
+
+      // Apply theme
+      applyTheme();
+
+      // Init timer
+      updateDisplay();
+      updateUIForSession();
+    })();
+  </script>
+</body>
+</html>

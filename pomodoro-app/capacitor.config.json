@@ -1,0 +1,8 @@
+{
+  "appId": "com.example.pomodoro",
+  "appName": "Pomodoro Timer",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

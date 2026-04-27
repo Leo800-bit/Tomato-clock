@@ -1,0 +1,17 @@
+{
+  "name": "pomodoro-app",
+  "version": "1.0.0",
+  "description": "番茄钟 Android App",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "npx cap sync android",
+    "open": "npx cap open android"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/core": "^7.2.0"
+  }
+}
